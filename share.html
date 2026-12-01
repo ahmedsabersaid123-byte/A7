@@ -1,0 +1,22 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مشاركة الموقع - Ahmed Tracker</title>
+<style>body{font-family:system-ui;background:#0b1220;color:#f3f6fb;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px;box-sizing:border-box}.box{max-width:480px;background:#142137;border:1px solid #30435f;border-radius:18px;padding:22px}.muted{color:#aab9cc;line-height:1.8;font-size:14px}.notice{background:#302817;color:#ffe3a5;padding:12px;border-radius:10px;line-height:1.8;font-size:13px}button{width:100%;padding:13px;border:0;border-radius:10px;margin-top:12px;font:inherit;font-weight:bold;background:#42d6a4}.no{background:#2a3d59;color:white}</style>
+<div class="box"><h2>طلب مشاركة الموقع</h2><p class="muted">صاحب الرابط يطلب مشاركة موقع جهازك مرة واحدة. إذا وافقت، سيتم إرسال خط العرض وخط الطول ودقة التحديد ووقت المشاركة إلى لوحة تحكم صاحب الرابط.</p><div class="notice">لا تشارك موقعك إلا إذا كنت تعرف صاحب الرابط وتوافق على إرسال موقعك إليه. يمكنك الرفض دون مشاركة أي بيانات.</div><button id="yes">أوافق وأشارك موقعي</button><button class="no" id="no">لا أوافق</button><p class="muted" id="status" aria-live="polite"></p></div>
+<script>
+const token={{ token|tojson }};
+const target={{ target|tojson }};
+const statusEl=document.getElementById("status"),yes=document.getElementById("yes");
+document.getElementById("no").onclick=()=>{statusEl.textContent="لم تتم مشاركة موقعك. يمكنك إغلاق الصفحة."};
+yes.onclick=()=>{
+ if(!navigator.geolocation){statusEl.textContent="المتصفح لا يدعم تحديد الموقع.";return}
+ yes.disabled=true;statusEl.textContent="سيظهر الآن إذن الموقع الرسمي من المتصفح.";
+ navigator.geolocation.getCurrentPosition(async p=>{
+  statusEl.textContent="تم الحصول على الموقع. جارٍ إرساله إلى لوحة التحكم...";
+  try{
+   const r=await fetch("/api/report/"+encodeURIComponent(token),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy})});
+   const d=await r.json();if(!r.ok)throw new Error(d.error||"فشل الإرسال");
+   statusEl.textContent="تمت مشاركة موقعك. سيتم فتح الموقع الذي حدده صاحب الرابط.";
+   setTimeout(()=>location.assign(d.redirect),1800);
+  }catch(e){statusEl.textContent="تعذر إرسال الموقع: "+e.message;yes.disabled=false}
+ },e=>{statusEl.textContent=e.code===1?"رفضت إذن الموقع. لم تتم مشاركة موقعك.":"تعذر تحديد الموقع. لم تتم مشاركة بيانات.";yes.disabled=false},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+};
+</script></html>

@@ -1,0 +1,27 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ahmed Tracker</title>
+<style>
+body{font-family:system-ui;background:#0b1220;color:#f3f6fb;margin:0;padding:20px}main{max-width:760px;margin:auto}.card{background:#142137;border:1px solid #30435f;border-radius:16px;padding:18px;margin:14px 0}input,button{box-sizing:border-box;width:100%;padding:12px;border-radius:10px;margin-top:10px;font:inherit}input{background:#0b1220;color:white;border:1px solid #40536e;direction:ltr;text-align:left}button{border:0;background:#42d6a4;font-weight:bold}.secondary{background:#2a3d59;color:white}.muted{color:#aab9cc;font-size:14px;line-height:1.7}.item{border-top:1px solid #30435f;padding:14px 0;overflow-wrap:anywhere}.url{direction:ltr;text-align:left;color:#91c6ff}.danger{background:#714044;color:white}
+</style><main><h1>Ahmed Tracker</h1><p class="muted">أنشئ رابط مشاركة واضحًا. الموقع لا يُرسل إلا بعد موافقة الزائر وإذن المتصفح.</p>
+<section class="card"><h3>إنشاء رابط</h3><form id="create"><input id="target" type="url" placeholder="https://example.com" required><button>إنشاء رابط مشاركة</button></form><p id="created" class="url"></p><button id="copy" class="secondary" hidden>نسخ الرابط</button></section>
+<section class="card"><h3>المواقع التي تمت مشاركتها</h3><p class="muted">تتحدث القائمة تلقائيًا. اضغط على الإحداثيات لفتحها على الخريطة.</p><div id="reports" class="muted">لا توجد مشاركات حتى الآن.</div></section>
+<form method="post" action="/logout"><button class="secondary">تسجيل الخروج</button></form></main>
+<script>
+let latest="";
+document.getElementById("create").addEventListener("submit",async e=>{
+ e.preventDefault();const fd=new FormData();fd.append("target",document.getElementById("target").value);
+ const r=await fetch("/api/create",{method:"POST",body:fd});const d=await r.json();
+ if(!r.ok){alert(d.error||"تعذر إنشاء الرابط");return}
+ latest=d.url;document.getElementById("created").textContent=latest;document.getElementById("copy").hidden=false;
+});
+document.getElementById("copy").onclick=async()=>{await navigator.clipboard.writeText(latest);document.getElementById("copy").textContent="تم النسخ"};
+async function refresh(){
+ try{const r=await fetch("/api/reports");if(!r.ok)return;const items=await r.json();const box=document.getElementById("reports");
+ if(!items.length){box.textContent="لا توجد مشاركات حتى الآن.";return}
+ box.innerHTML=items.map(x=>{const map="https://www.google.com/maps?q="+x.latitude+","+x.longitude;
+ return `<div class="item"><b>مشاركة موقع</b><p><a class="url" target="_blank" rel="noopener" href="${map}">${x.latitude}, ${x.longitude}</a></p><p>دقة التحديد: ±${x.accuracy} متر</p><p>${new Date(x.time).toLocaleString()}</p><button class="danger" onclick="removeReport('${x.token}')">حذف بيانات المشاركة</button></div>`;
+ }).join("");
+ }catch(e){}
+}
+async function removeReport(token){await fetch("/api/delete/"+encodeURIComponent(token),{method:"POST"});refresh()}
+refresh();setInterval(refresh,5000);
+</script></html>
